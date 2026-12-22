@@ -101,6 +101,9 @@ jobs:
       - name: Launch Studio with local place and screenshot
         shell: pwsh
         timeout-minutes: 25
+        env:
+          ROBLOX_USER: ${{ secrets.ROBLOX_USER }}
+          ROBLOX_PASS: ${{ secrets.ROBLOX_PASS }}
         run: |
           Start-Process $env:STUDIO_EXE -ArgumentList "`"$env:GITHUB_WORKSPACE\test-place.rbxlx`""
           Start-Sleep -Seconds 90
@@ -112,7 +115,7 @@ jobs:
           '@
           $b0 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "Screen: $($b0.Width)x$($b0.Height)"
-          [Mouse]::SetCursorPos([int]($b0.Width*0.492),[int]($b0.Height*0.815))
+          [Mouse]::SetCursorPos([int]($b0.Width*0.492),[int]($b0.Height*0.475))
           Start-Sleep -Milliseconds 500
           [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
           Start-Sleep -Seconds 15
