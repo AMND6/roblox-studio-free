@@ -100,7 +100,7 @@ jobs:
           Write-Host "Place written"
       - name: Launch Studio with local place and screenshot
         shell: pwsh
-        timeout-minutes: 10
+        timeout-minutes: 25
         run: |
           Start-Process $env:STUDIO_EXE -ArgumentList "`"$env:GITHUB_WORKSPACE\test-place.rbxlx`""
           Start-Sleep -Seconds 90
@@ -112,6 +112,21 @@ jobs:
           $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
           $bmp.Save("$env:GITHUB_WORKSPACE\studio-place.png")
           Write-Host "Screenshot saved"
+          git config user.name "github-actions"
+          git config user.email "actions@github.com"
+          New-Item -ItemType Directory -Force proof | Out-Null
+          Copy-Item studio-place.png proof/login.png -Force
+          git add proof/login.png
+          git commit -m "Studio login code screenshot"
+          git push
+          Write-Host "Waiting 10 minutes for user to approve login code"
+          Start-Sleep -Seconds 600
+          Get-Process | Where-Object { $_.ProcessName -match 'Roblox' } | Format-Table ProcessName,Id,CPU,MainWindowTitle
+          $bmp2 = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+          $g2.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp2.Save("$env:GITHUB_WORKSPACE\studio-place.png")
+          Write-Host "Final screenshot saved"
       - uses: actions/upload-artifact@v4
         with:
           name: studio-place-proof
