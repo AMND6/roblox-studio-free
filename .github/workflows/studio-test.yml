@@ -1,0 +1,32 @@
+name: Roblox Studio feasibility test
+on: workflow_dispatch
+jobs:
+  studio:
+    runs-on: windows-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download official Roblox Studio installer
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://setup.rbxcdn.com/RobloxStudioLauncherBeta.exe" -OutFile "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe"
+          Get-Item "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe" | Format-List Name,Length
+      - name: Install Studio (per-user, silent where supported)
+        shell: pwsh
+        run: |
+          Start-Process "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe" -Wait
+          Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Recurse -Filter RobloxStudioBeta.exe -ErrorAction SilentlyContinue |
+            Select-Object -First 5 FullName
+      - name: Screenshot desktop state
+        shell: pwsh
+        run: |
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$env:GITHUB_WORKSPACE\studio-screen.png")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-proof
+          path: studio-screen.png
