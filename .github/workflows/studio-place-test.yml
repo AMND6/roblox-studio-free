@@ -115,7 +115,7 @@ jobs:
           '@
           $b0 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "Screen: $($b0.Width)x$($b0.Height)"
-          [Mouse]::SetCursorPos([int]($b0.Width*0.492),[int]($b0.Height*0.475))
+          [Mouse]::SetCursorPos([int]($b0.Width*0.282),[int]($b0.Height*0.61))
           Start-Sleep -Milliseconds 500
           [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
           Start-Sleep -Seconds 15
