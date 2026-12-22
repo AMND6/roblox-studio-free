@@ -105,6 +105,7 @@ jobs:
           ROBLOX_USER: ${{ secrets.ROBLOX_USER }}
           ROBLOX_PASS: ${{ secrets.ROBLOX_PASS }}
         run: |
+          try { Start-Process "msedge.exe" -ArgumentList "--no-first-run --no-default-browser-check about:blank"; Start-Sleep 12; Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force } catch {}
           Start-Process $env:STUDIO_EXE -ArgumentList "`"$env:GITHUB_WORKSPACE\test-place.rbxlx`""
           Start-Sleep -Seconds 150
           Get-Process | Where-Object { $_.ProcessName -match 'Roblox' } | Format-Table ProcessName,Id,CPU,MainWindowTitle
@@ -143,6 +144,7 @@ jobs:
           [Mouse]::SetCursorPos([int]($b0.Width*0.481),[int]($b0.Height*0.443))
           [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
           Start-Sleep -Seconds 60
+          Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force
           
           #
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
