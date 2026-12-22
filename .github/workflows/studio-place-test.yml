@@ -15,12 +15,12 @@ jobs:
           Write-Host "Version: $($info.version) $ver"
           $dest = "$env:LOCALAPPDATA\Roblox\Versions\$ver"
           New-Item -ItemType Directory -Force $dest | Out-Null
-          $manifest = (Invoke-WebRequest "https://setup.rbxcdn.com/channel/LIVE/$ver-rbxPkgManifest.txt").Content -split "`n"
+          $manifest = (Invoke-WebRequest "https://setup.rbxcdn.com/$ver-rbxPkgManifest.txt").Content -split "`n"
           $pkgs = @()
           for ($i = 1; $i -lt $manifest.Count; $i += 4) { if ($manifest[$i].Trim() -like '*.zip') { $pkgs += $manifest[$i].Trim() } }
           foreach ($pkg in $pkgs) {
             $zip = "$env:RUNNER_TEMP\$pkg"
-            Invoke-WebRequest "https://setup.rbxcdn.com/channel/LIVE/$ver-$pkg" -OutFile $zip
+            Invoke-WebRequest "https://setup.rbxcdn.com/$ver-$pkg" -OutFile $zip
             tar.exe -xf $zip -C $dest
             Write-Host "Extracted $pkg"
           }
