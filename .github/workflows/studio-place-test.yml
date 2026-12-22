@@ -1,0 +1,95 @@
+name: Studio local place test
+on: workflow_dispatch
+jobs:
+  studio:
+    runs-on: windows-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Studio from official CDN packages
+        shell: pwsh
+        timeout-minutes: 15
+        run: |
+          $info = Invoke-RestMethod "https://clientsettings.roblox.com/v2/client-version/WindowsStudio64/channel/LIVE"
+          $ver = $info.clientVersionUpload
+          Write-Host "Version: $($info.version) $ver"
+          $dest = "$env:LOCALAPPDATA\Roblox\Versions\$ver"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          $manifest = (Invoke-WebRequest "https://setup.rbxcdn.com/channel/LIVE/$ver-rbxPkgManifest.txt").Content -split "`n"
+          $pkgs = @()
+          for ($i = 1; $i -lt $manifest.Count; $i += 4) { if ($manifest[$i].Trim() -like '*.zip') { $pkgs += $manifest[$i].Trim() } }
+          foreach ($pkg in $pkgs) {
+            $zip = "$env:RUNNER_TEMP\$pkg"
+            Invoke-WebRequest "https://setup.rbxcdn.com/channel/LIVE/$ver-$pkg" -OutFile $zip
+            tar.exe -xf $zip -C $dest
+            Write-Host "Extracted $pkg"
+          }
+          Set-Content "$dest\AppSettings.xml" '<?xml version="1.0" encoding="UTF-8"?><Settings><ContentFolder>content</ContentFolder><BaseUrl>http://www.roblox.com</BaseUrl></Settings>'
+          "STUDIO_EXE=$dest\RobloxStudioBeta.exe" | Out-File $env:GITHUB_ENV -Append
+          Get-ChildItem $dest -Filter RobloxStudioBeta.exe | Format-List FullName,Length
+      - name: Write local place file
+        shell: pwsh
+        run: |
+          $place = @'
+          <roblox xmlns:xmime="http://www.w3.org/2005/05/xmlmime" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="http://www.roblox.com/roblox.xsd" version="4">
+            <External>null</External>
+            <External>nil</External>
+            <Item class="Workspace" referent="RBX0">
+              <Properties>
+                <string name="Name">Workspace</string>
+              </Properties>
+              <Item class="Part" referent="RBX1">
+                <Properties>
+                  <string name="Name">Baseplate</string>
+                  <bool name="Anchored">true</bool>
+                  <Vector3 name="size"><X>200</X><Y>1</Y><Z>200</Z></Vector3>
+                  <CoordinateFrame name="CFrame"><X>0</X><Y>-0.5</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+                  <Color3 name="Color"><R>0.35</R><G>0.65</G><B>0.35</B></Color3>
+                </Properties>
+              </Item>
+              <Item class="Part" referent="RBX2">
+                <Properties>
+                  <string name="Name">RedBlock</string>
+                  <bool name="Anchored">true</bool>
+                  <Vector3 name="size"><X>8</X><Y>12</Y><Z>8</Z></Vector3>
+                  <CoordinateFrame name="CFrame"><X>0</X><Y>6</Y><Z>0</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+                  <Color3 name="Color"><R>0.9</R><G>0.15</G><B>0.15</B></Color3>
+                </Properties>
+              </Item>
+              <Item class="SpawnLocation" referent="RBX3">
+                <Properties>
+                  <string name="Name">SpawnLocation</string>
+                  <bool name="Anchored">true</bool>
+                  <Vector3 name="size"><X>12</X><Y>1</Y><Z>12</Z></Vector3>
+                  <CoordinateFrame name="CFrame"><X>0</X><Y>0.5</Y><Z>24</Z><R00>1</R00><R01>0</R01><R02>0</R02><R10>0</R10><R11>1</R11><R12>0</R12><R20>0</R20><R21>0</R21><R22>1</R22></CoordinateFrame>
+                </Properties>
+              </Item>
+            </Item>
+            <Item class="Lighting" referent="RBX4">
+              <Properties>
+                <string name="Name">Lighting</string>
+                <float name="ClockTime">14</float>
+              </Properties>
+            </Item>
+          </roblox>
+          '@
+          Set-Content "$env:GITHUB_WORKSPACE\test-place.rbxlx" $place
+          Write-Host "Place written"
+      - name: Launch Studio with local place and screenshot
+        shell: pwsh
+        timeout-minutes: 10
+        run: |
+          Start-Process $env:STUDIO_EXE -ArgumentList "`"$env:GITHUB_WORKSPACE\test-place.rbxlx`""
+          Start-Sleep -Seconds 90
+          Get-Process | Where-Object { $_.ProcessName -match 'Roblox' } | Format-Table ProcessName,Id,CPU,MainWindowTitle
+          Add-Type -AssemblyName System.Windows.Forms,System.Drawing
+          $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+          $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
+          $bmp.Save("$env:GITHUB_WORKSPACE\studio-place.png")
+          Write-Host "Screenshot saved"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: studio-place-proof
+          path: studio-place.png
