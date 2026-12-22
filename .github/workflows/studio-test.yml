@@ -22,7 +22,8 @@ jobs:
           foreach ($pkg in $pkgs) {
             $zip = "$env:RUNNER_TEMP\$pkg"
             Invoke-WebRequest "https://setup.rbxcdn.com/$ver-$pkg" -OutFile $zip
-            Expand-Archive $zip -DestinationPath $dest -Force
+            tar.exe -xf $zip -C $dest
+            if ($LASTEXITCODE -ne 0) { throw "tar failed for $pkg" }
             Write-Host "Extracted $pkg"
           }
           Set-Content "$dest\AppSettings.xml" '<?xml version="1.0" encoding="UTF-8"?><Settings><ContentFolder>content</ContentFolder><BaseUrl>http://www.roblox.com</BaseUrl></Settings>'
