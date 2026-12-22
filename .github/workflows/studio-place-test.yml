@@ -116,6 +116,21 @@ jobs:
           '@
           $b0 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "Screen: $($b0.Width)x$($b0.Height)"
+          function Shot($name) {
+            $bs = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmps = New-Object System.Drawing.Bitmap $bs.Width,$bs.Height
+            $gs = [System.Drawing.Graphics]::FromImage($bmps)
+            $gs.CopyFromScreen($bs.Location,[System.Drawing.Point]::Empty,$bs.Size)
+            New-Item -ItemType Directory -Force proof | Out-Null
+            $bmps.Save("$PWD\proof\$name.png",[System.Drawing.Imaging.ImageFormat]::Png)
+            $gs.Dispose(); $bmps.Dispose()
+            git config user.name "github-actions"
+            git config user.email "actions@github.com"
+            git add "proof/$name.png"
+            git commit -m "Stage screenshot $name" --allow-empty | Out-Null
+            git push | Out-Null
+            Write-Host "Stage screenshot $name pushed"
+          }
           [Mouse]::SetCursorPos([int]($b0.Width*0.5),[int]($b0.Height*0.05))
           [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
           Start-Sleep -Seconds 1
@@ -129,6 +144,7 @@ jobs:
           #
           # click moved into loop below
           Start-Sleep -Seconds 30
+          Shot 'stage1-after-signin-click'
           [Mouse]::SetCursorPos([int]($b0.Width*0.481),[int]($b0.Height*0.318))
           [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
           Start-Sleep -Seconds 1
@@ -140,10 +156,12 @@ jobs:
           Start-Sleep -Seconds 1
           $esc = $env:ROBLOX_PASS -replace '([+^%~(){}[\]])', '{$1}'
           [System.Windows.Forms.SendKeys]::SendWait($esc)
+          Shot 'stage2-after-typing'
           Start-Sleep -Seconds 1
           [Mouse]::SetCursorPos([int]($b0.Width*0.481),[int]($b0.Height*0.443))
           [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
           Start-Sleep -Seconds 60
+          Shot 'stage3-after-login'
           Get-Process msedge -ErrorAction SilentlyContinue | Stop-Process -Force
           
           #
