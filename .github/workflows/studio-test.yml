@@ -3,32 +3,45 @@ on: workflow_dispatch
 jobs:
   studio:
     runs-on: windows-latest
-    timeout-minutes: 60
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
-      - name: Download official Roblox Studio installer
+      - name: Install Studio from official CDN packages
         shell: pwsh
+        timeout-minutes: 15
         run: |
-          Invoke-WebRequest -Uri "https://setup.rbxcdn.com/RobloxStudioLauncherBeta.exe" -OutFile "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe"
-          Get-Item "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe" | Format-List Name,Length
-      - name: Install Studio (per-user, silent where supported)
+          $info = Invoke-RestMethod "https://clientsettings.roblox.com/v2/client-version/WindowsStudio64"
+          $ver = $info.clientVersionUpload
+          Write-Host "Studio version: $($info.version) $ver"
+          $dest = "$env:LOCALAPPDATA\Roblox\Versions\$ver"
+          New-Item -ItemType Directory -Force $dest | Out-Null
+          $manifest = (Invoke-WebRequest "https://setup.rbxcdn.com/$ver-rbxPkgManifest.txt").Content -split "`n"
+          $pkgs = @()
+          for ($i = 1; $i -lt $manifest.Count; $i += 4) { if ($manifest[$i].Trim() -like '*.zip') { $pkgs += $manifest[$i].Trim() } }
+          Write-Host "Packages: $($pkgs -join ', ')"
+          foreach ($pkg in $pkgs) {
+            $zip = "$env:RUNNER_TEMP\$pkg"
+            Invoke-WebRequest "https://setup.rbxcdn.com/$ver-$pkg" -OutFile $zip
+            Expand-Archive $zip -DestinationPath $dest -Force
+            Write-Host "Extracted $pkg"
+          }
+          Set-Content "$dest\AppSettings.xml" '<?xml version="1.0" encoding="UTF-8"?><Settings><ContentFolder>content</ContentFolder><BaseUrl>http://www.roblox.com</BaseUrl></Settings>'
+          Get-ChildItem $dest -Filter RobloxStudioBeta.exe | Format-List FullName,Length
+          "STUDIO_EXE=$dest\RobloxStudioBeta.exe" | Out-File $env:GITHUB_ENV -Append
+      - name: Launch Studio and screenshot
+        shell: pwsh
         timeout-minutes: 10
-        shell: pwsh
         run: |
-          $p = Start-Process "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe" -PassThru
-          Start-Sleep -Seconds 120
-          Get-Process | Where-Object { $_.ProcessName -match 'Roblox' } | Format-Table ProcessName,Id,CPU
-          Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Recurse -Filter RobloxStudioBeta.exe -ErrorAction SilentlyContinue |
-            Select-Object -First 5 FullName
-      - name: Screenshot desktop state
-        shell: pwsh
-        run: |
+          Start-Process $env:STUDIO_EXE
+          Start-Sleep -Seconds 90
+          Get-Process | Where-Object { $_.ProcessName -match 'Roblox' } | Format-Table ProcessName,Id,CPU,MainWindowTitle
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
           $g = [System.Drawing.Graphics]::FromImage($bmp)
           $g.CopyFromScreen($b.Location,[System.Drawing.Point]::Empty,$b.Size)
           $bmp.Save("$env:GITHUB_WORKSPACE\studio-screen.png")
+          Write-Host "Screenshot saved"
       - uses: actions/upload-artifact@v4
         with:
           name: studio-proof
