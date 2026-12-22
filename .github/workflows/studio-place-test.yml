@@ -131,7 +131,20 @@ jobs:
           git commit -m "Studio login code screenshot"
           git push
           Write-Host "Waiting 10 minutes for user to approve login code"
-          Start-Sleep -Seconds 600
+          for ($i=1; $i -le 12; $i++) {
+            Start-Sleep -Seconds 55
+            $b2 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
+            $bmp2 = New-Object System.Drawing.Bitmap $b2.Width, $b2.Height
+            $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
+            $g2.CopyFromScreen($b2.Location, [System.Drawing.Point]::Empty, $b2.Size)
+            $bmp2.Save("$PWD\studio-place.png", [System.Drawing.Imaging.ImageFormat]::Png)
+            $g2.Dispose(); $bmp2.Dispose()
+            Copy-Item studio-place.png proof/login.png -Force
+            git add proof/login.png
+            git commit -m "Studio login code refresh $i" --allow-empty | Out-Null
+            git push | Out-Null
+            Write-Host "Login screenshot refreshed $i"
+          }
           Get-Process | Where-Object { $_.ProcessName -match 'Roblox' } | Format-Table ProcessName,Id,CPU,MainWindowTitle
           $bmp2 = New-Object System.Drawing.Bitmap $b.Width,$b.Height
           $g2 = [System.Drawing.Graphics]::FromImage($bmp2)
