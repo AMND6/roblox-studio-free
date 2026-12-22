@@ -12,9 +12,12 @@ jobs:
           Invoke-WebRequest -Uri "https://setup.rbxcdn.com/RobloxStudioLauncherBeta.exe" -OutFile "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe"
           Get-Item "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe" | Format-List Name,Length
       - name: Install Studio (per-user, silent where supported)
+        timeout-minutes: 10
         shell: pwsh
         run: |
-          Start-Process "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe" -Wait
+          $p = Start-Process "$env:RUNNER_TEMP\RobloxStudioLauncherBeta.exe" -PassThru
+          Start-Sleep -Seconds 120
+          Get-Process | Where-Object { $_.ProcessName -match 'Roblox' } | Format-Table ProcessName,Id,CPU
           Get-ChildItem "$env:LOCALAPPDATA\Roblox\Versions" -Recurse -Filter RobloxStudioBeta.exe -ErrorAction SilentlyContinue |
             Select-Object -First 5 FullName
       - name: Screenshot desktop state
