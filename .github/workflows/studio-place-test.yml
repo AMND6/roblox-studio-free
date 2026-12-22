@@ -128,6 +128,21 @@ jobs:
           #
           # click moved into loop below
           Start-Sleep -Seconds 30
+          [Mouse]::SetCursorPos([int]($b0.Width*0.481),[int]($b0.Height*0.318))
+          [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
+          Start-Sleep -Seconds 1
+          [System.Windows.Forms.Clipboard]::SetText($env:ROBLOX_USER)
+          [System.Windows.Forms.SendKeys]::SendWait("^v")
+          Start-Sleep -Seconds 1
+          [Mouse]::SetCursorPos([int]($b0.Width*0.481),[int]($b0.Height*0.384))
+          [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
+          Start-Sleep -Seconds 1
+          [System.Windows.Forms.Clipboard]::SetText($env:ROBLOX_PASS)
+          [System.Windows.Forms.SendKeys]::SendWait("^v")
+          Start-Sleep -Seconds 1
+          [Mouse]::SetCursorPos([int]($b0.Width*0.481),[int]($b0.Height*0.443))
+          [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
+          Start-Sleep -Seconds 60
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
