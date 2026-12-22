@@ -115,10 +115,19 @@ jobs:
           '@
           $b0 = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           Write-Host "Screen: $($b0.Width)x$($b0.Height)"
-          [Mouse]::SetCursorPos([int]($b0.Width*0.282),[int]($b0.Height*0.61))
-          Start-Sleep -Milliseconds 500
+          [Mouse]::SetCursorPos([int]($b0.Width*0.5),[int]($b0.Height*0.05))
           [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
-          Start-Sleep -Seconds 15
+          Start-Sleep -Seconds 1
+          for ($c=1; $c -le 3; $c++) {
+            [Mouse]::SetCursorPos([int]($b0.Width*0.282),[int]($b0.Height*0.61))
+            Start-Sleep -Milliseconds 500
+            [Mouse]::mouse_event(0x0002,0,0,0,[IntPtr]::Zero); [Mouse]::mouse_event(0x0004,0,0,0,[IntPtr]::Zero)
+            Start-Sleep -Seconds 3
+          }
+          [System.Windows.Forms.SendKeys]::SendWait("{ENTER}")
+          #
+          # click moved into loop below
+          Start-Sleep -Seconds 30
           Add-Type -AssemblyName System.Windows.Forms,System.Drawing
           $b = [System.Windows.Forms.Screen]::PrimaryScreen.Bounds
           $bmp = New-Object System.Drawing.Bitmap $b.Width,$b.Height
